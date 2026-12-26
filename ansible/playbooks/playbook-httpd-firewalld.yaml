@@ -1,0 +1,35 @@
+---
+- name: Playbook to install httpd, start httpd service and enable http port in firewalld
+  hosts: managed
+  tasks:
+    - name: install httpd and firewalld
+      ansible.builtin.dnf:
+        name:
+          - httpd
+          - firewalld
+        state: present
+
+    - name: Add new content in default index.html
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        content: "<h1>Welcome to host {{ inventory_hostname }} || HTTPD Server</h1>"
+
+    - name: Start the firewalld service
+      ansible.builtin.service:
+        name: firewalld
+        enable: true
+        state: started
+
+    - name: Add http service in firewalld
+      ansible.posix.firewalld:
+        service: http
+        permanent: true
+        state: enabled
+        immediate: true
+
+    - name: Start httpd service
+      ansible.builtin.service:
+        name: httpd
+        enable: true
+        state: restarted
+        
