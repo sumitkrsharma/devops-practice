@@ -1,0 +1,48 @@
+---
+- name: Install nginx, firewalld and run on port 88
+  hosts: web
+  tasks:
+    - name: Install nginx and firewalld
+      ansible.builtin.dnf:
+        name:
+          - nginx
+          - firewalld
+        state: present
+
+    - name: Add new content on default index.html
+      dest: /usr/share/nginx/html/index.html
+      content: "<h1>Welcome to host {{ inventor_hostname }} || Nginx Server</h1>"
+
+    - name: Change nginx listen port from 80 to 88
+      ansible.builtin.replace:
+        path: /etc/nginx/nginx.conf
+        regexp: (\s*listen\s+)(\[::\]:)?80(\s+default_server)?;
+        replace: \g<1>\g<2>88\g<3>;
+        backup: true
+
+    - name: Add firewall service
+      ansible.builtin.service:
+        name: firewalld
+        enabled: true
+        state: started
+
+    - name: Allow 88 port on firewalld
+      ansible.posix.firewalld:
+        port: 88/tcp
+        permanent: true
+        state: enabled
+        immediate: true
+
+    - name: Allow SElinux http_port_t on tcp port 88
+      community.general.seport:
+        ports: 88/tcp
+        proto: tcp
+        setype: http_port_t
+        state: present
+
+    - name: Restart nginx Service
+      ansible.builtin.service:
+        name: nginx
+        enable: true
+        state: restarted
+          
