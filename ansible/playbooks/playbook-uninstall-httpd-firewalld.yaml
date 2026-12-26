@@ -1,0 +1,15 @@
+---
+- name: Playbook to uninstall httpd package and remove service from firewall
+  hosts: all
+  taks:
+    - name: Uninstall httpd package
+      ansible.builtin.dnf:
+        name: httpd
+        state: absent
+
+    - name: Remove httpd service from firewalld
+      ansible.posix.firewalld:
+        service: http
+        state: disabled
+        permament: true
+        immediate: true
