@@ -1,0 +1,12 @@
+servera
+serverb
+
+[web]
+servera
+
+[dev]
+serverb
+
+[managed:children]
+web
+dev
