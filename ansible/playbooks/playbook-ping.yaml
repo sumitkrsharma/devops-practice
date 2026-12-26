@@ -1,1 +1,7 @@
-
+---
+- name: Ping test of the hosts
+  hosts: managed
+  gather_facts: false
+  tasks:
+    - name: Test hosts connectivity with ping module
+      ansible.builtin.ping
