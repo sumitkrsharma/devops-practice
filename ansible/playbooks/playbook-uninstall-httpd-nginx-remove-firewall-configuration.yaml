@@ -1,0 +1,25 @@
+---
+- name: Playbook to uninstall httpd and nginx packages and remove http service and port 88/tcp from firewall
+  hosts: all
+  become: yes
+  tasks:
+    - name: Uninstall packages httpd and nginx
+      ansible.builtin.dnf:
+        name:
+          - httpd
+          - nginx
+        state: absent
+
+    - name: Remove http service from firewall
+        ansible.posix.firewalld:
+          service: http
+          state: disabled
+          permanent: true
+          immediate: true
+
+    - name: Remove port 88/tcp from firewall
+      ansible.posix.firewalld:
+        port: 88/tcp
+        state: disabled
+        permanent: true
+        immediate: true
