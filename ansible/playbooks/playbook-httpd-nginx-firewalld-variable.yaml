@@ -1,0 +1,67 @@
+---
+- name: install httpd, nginx, firewall using variables
+  hosts: web
+  become: true
+  vars:
+    web_pkg:
+      - httpd
+      - nginx
+    firewall_pkg:
+      - firewalld
+    web_service:
+      - httpd
+      - nginx
+    firewall_service:
+      - firewalld
+    rule:
+      - { port: 80, proto: tcp }
+      - { port: 88, proto: tcp }
+  tasks:
+    - name: Install packages and update to latest version
+      ansible.builtin.dnf:
+        name: "{{ web_pkg }}"
+        state: latest
+    
+    - name: Update httpd content
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        content: "<h1>Welcome to {{ inventory_hostname }} httpd Server</h1>"
+
+    - name: Update nginx content
+      ansible.builtin.copy:
+        dest: /usr/share/nginx/html/index.html
+        content: "<h1>Welcome to {{ inventory_hostname }} nginx Server</h1>"
+
+    - name: Change default port for nginx
+      ansible.builtin.replace:
+        path: /etc/nginx/nginx.conf
+        regexp: 'listen\s+80;'
+        replace: 'listen 88;'
+  
+    - name: Allow selinux to allow nginx to bind to port 88
+      community.general.seport:
+        ports: 88
+        proto: tcp
+        setype: http_port_t
+        state: present
+    
+    - name: Start and enable services
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop: "{{ web_service + firewall_service }}"
+
+    - name: Add firewall rules
+      ansible.posix.firewalld:
+        port: "{{ item.port }}/{{ item.proto }}"
+        permanent: true
+        state: enabled
+        immediate: true
+      loop: "{{ rule }}"
+
+    - name: Restart services
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: restarted
+      loop: "{{ web_service + firewall_service }}"
