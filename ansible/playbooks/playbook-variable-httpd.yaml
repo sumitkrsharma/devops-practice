@@ -1,0 +1,16 @@
+---
+- name: Demonstrate variable data type
+  hosts: managed
+  vars:
+    service_name: httpd
+    package:
+      - httpd
+      - firewalld
+    web:
+      port: 80
+      document_root: /var/www/html
+
+  tasks:
+    - name: Print selected values
+      ansible.builtin.debug:
+        msg: "{{ service_name }} listens on {{ web['port'] }} and serves content from {{ web.document_root }} and package list is {{ package[0] }}, {{ package[1] }}."
